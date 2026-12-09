@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "com.wisdomgems.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode (System.getenv("WG_VERSION_CODE") ?: "2").toInteger()
-        versionName "2.0." + (System.getenv("WG_VERSION_CODE") ?: "0")
+        versionCode = Integer.parseInt(System.getenv("WG_VERSION_CODE") ?: "2")
+        versionName = "2.0." + (System.getenv("WG_VERSION_CODE") ?: "0")
         targetSdkVersion rootProject.ext.targetSdkVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
