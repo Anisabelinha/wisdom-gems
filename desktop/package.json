@@ -1,0 +1,34 @@
+{
+  "name": "wisdom-gems-desktop",
+  "productName": "Wisdom Gems",
+  "version": "2.0.0",
+  "description": "Wisdom Gems: quotes, sayings and wisdom, with gentle pop-ups",
+  "main": "main.js",
+  "author": "Wisdom Gems",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:win": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.wisdomgems.desktop",
+    "productName": "Wisdom Gems",
+    "artifactName": "Wisdom-Gems-${os}-${arch}.${ext}",
+    "files": ["main.js", "preload.js", "app/**", "build/tray*.png", "build/icon.png"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "mac": {
+      "category": "public.app-category.lifestyle",
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "icon": "build/icon.png",
+      "identity": "-"
+    },
+    "dmg": { "title": "Wisdom Gems" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png" },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "shortcutName": "Wisdom Gems" }
+  }
+}

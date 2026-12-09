@@ -1,0 +1,69 @@
+name: Build Wisdom Gems desktop app (Mac and PC)
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'www/**', 'desktop/**', '.github/workflows/build-desktop.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: mac
+          - os: windows-latest
+            target: win
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Put the shared app inside the desktop app
+        shell: bash
+        run: mkdir -p desktop/app && cp www/index.html desktop/app/index.html
+
+      - name: Install
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --${{ matrix.target }} --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.target }}
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.exe
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Publish as a download (Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-${{ github.run_number }}
+          name: Wisdom Gems for Mac and PC (build ${{ github.run_number }})
+          body: |
+            **Mac:** download the `.dmg`, open it and drag Wisdom Gems to Applications.
+            **Windows:** download the `.exe` and run it.
+          files: out/*
+          make_latest: false

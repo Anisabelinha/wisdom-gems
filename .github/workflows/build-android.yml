@@ -1,0 +1,75 @@
+name: Build Wisdom Gems Android app
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'www/**', 'android/**', 'package.json', 'package-lock.json', 'capacitor.config.json', '.github/workflows/build-android.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Check the signing key
+        id: key
+        env:
+          WG_KEYSTORE_B64: ${{ secrets.WG_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$WG_KEYSTORE_B64" ]; then
+            echo "::warning::The Android app was not built: add the two secrets WG_KEYSTORE_B64 and WG_KEYSTORE_PASSWORD (Settings > Secrets and variables > Actions), then run this build again."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$WG_KEYSTORE_B64" | base64 -d > android/app/wisdomgems-release.keystore
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install
+        if: steps.key.outputs.ok == 'true'
+        run: npm ci
+
+      - name: Copy the app into the Android project
+        if: steps.key.outputs.ok == 'true'
+        run: npx cap sync android
+
+      - name: Build the app (APK)
+        if: steps.key.outputs.ok == 'true'
+        working-directory: android
+        env:
+          WG_VERSION_CODE: ${{ github.run_number }}
+          WG_KEYSTORE_PASSWORD: ${{ secrets.WG_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../Wisdom-Gems.apk
+
+      - uses: actions/upload-artifact@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          name: Wisdom-Gems-android
+          path: Wisdom-Gems.apk
+
+      - name: Publish as a download (Releases)
+        if: steps.key.outputs.ok == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Wisdom Gems for Android (build ${{ github.run_number }})
+          body: Download **Wisdom-Gems.apk** below on your Android phone and open it to install or update.
+          files: Wisdom-Gems.apk
+          make_latest: true
+
