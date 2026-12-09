@@ -1,4 +1,5 @@
 name: Build Wisdom Gems Android app
+# The signing key comes from the repository secrets WG_KEYSTORE_B64 and WG_KEYSTORE_PASSWORD.
 
 on:
   push:
