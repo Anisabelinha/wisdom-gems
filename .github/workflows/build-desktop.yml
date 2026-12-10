@@ -1,4 +1,4 @@
-name: Build Wisdom Gems desktop app (Mac and PC)
+name: Build Wisdom Gems desktop app (Mac, Windows, Linux)
 
 on:
   push:
@@ -19,6 +19,8 @@ jobs:
             target: mac
           - os: windows-latest
             target: win
+          - os: ubuntu-latest
+            target: linux
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -47,6 +49,7 @@ jobs:
           path: |
             desktop/dist/*.dmg
             desktop/dist/*.exe
+            desktop/dist/*.AppImage
 
   release:
     needs: build
@@ -61,9 +64,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: desktop-${{ github.run_number }}
-          name: Wisdom Gems for Mac and PC (build ${{ github.run_number }})
+          name: Wisdom Gems for Mac, Windows and Linux (build ${{ github.run_number }})
           body: |
             **Mac:** download the `.dmg`, open it and drag Wisdom Gems to Applications.
             **Windows:** download the `.exe` and run it.
+            **Linux:** download the `.AppImage`, make it executable (right-click › Properties › Allow executing) and open it.
           files: out/*
           make_latest: false
